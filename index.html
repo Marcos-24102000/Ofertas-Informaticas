@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EFP N° 7: Portal de Oferta Académica Interactiva</title>
+  <!-- Tailwind CSS para el maquetado del HUD -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Orbitron Font para la estética futurista -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@500;600;700&display=swap"
+    rel="stylesheet">
+
+  <style>
+    :root {
+      --item-width: 280px;
+      --item-height: 390px;
+      --perspective: 1500px;
+      --transition-speed: 0.8s;
+
+      /* Variables dinámicas para el Protocolo de Energía */
+      --glow-color: rgba(0, 242, 254, 0.6);
+      --tracker-color: #00f2fe;
+      --bg-dark: #020617;
+      --accent-rgb: 0, 242, 254;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    /* Ocultar cursor nativo solo si hay un mouse conectado */
+    @media (pointer: fine) {
+      * {
+        cursor: none !important;
+      }
+    }
+
+    body {
+      font-family: 'Orbitron', 'Rajdhani', sans-serif;
+      background-color: var(--bg-dark);
+      color: #e2e8f0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Fuentes personalizadas */
+    .font-hud {
+      font-family: 'Rajdhani', sans-serif;
+    }
+
+    /* Fondo dinámico del espacio */
+    #space-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -2;
+      background: radial-gradient(circle at center, #070a1e 0%, #010208 100%);
+    }
+
+    /* Contenedor del escenario 3D */
+    .carousel-stage {
+      transform-style: preserve-3d;
+      transition: transform 0.1s ease-out;
+    }
+
+    .carousel-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+      touch-action: pan-y;
+    }
+
+    .carousel-track {
+      position: relative;
+      width: 100%;
+      height: var(--item-height);
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    /* Estilo Premium de las Tarjetas */
+    .carousel-item {
+      position: absolute;
+      width: var(--item-width);
+      height: var(--item-height);
+      left: 50%;
+      top: 50%;
+      transform-origin: center center;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 0 35px rgba(var(--accent-rgb), 0.25);
+      background: rgba(10, 15, 30, 0.75);
+      border: 1px solid rgba(var(--accent-rgb), 0.3);
+      backdrop-filter: blur(12px);
+      transition: opacity 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .carousel-item.active {
+      border: 2px solid var(--tracker-color);
+      box-shadow: 0 0 50px rgba(var(--accent-rgb), 0.5),
+        inset 0 0 20px rgba(var(--accent-rgb), 0.2);
+    }
+
+    /* Imagen con Overlay holográfico */
+    .item-image-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      transform: translateZ(10px);
+    }
+
+    .item-image-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+      filter: saturate(0.8) contrast(1.1);
+    }
+
+    .carousel-item.active img {
+      transform: scale(1.08);
+      filter: saturate(1.1) contrast(1.2);
+    }
+
+    /* Elementos HUD integrados a la tarjeta */
+    .hud-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0, 5, 15, 0.95) 20%, rgba(0, 5, 15, 0.2) 60%, rgba(var(--accent-rgb), 0.1) 100%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Interfaz de Mira Holográfica en tarjetas */
+    .hud-target-box {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 40px;
+      height: 40px;
+      border: 1px solid rgba(var(--accent-rgb), 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.5;
+      transition: all 0.3s ease;
+    }
+
+    .carousel-item.active .hud-target-box {
+      opacity: 1;
+      border-color: var(--tracker-color);
+      transform: rotate(45deg);
+    }
+
+    /* Esquinas Sci-fi de las Tarjetas */
+    .item-corner {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-color: var(--tracker-color);
+      border-style: solid;
+      opacity: 0.7;
+      transition: all 0.4s ease;
+      z-index: 5;
+    }
+
+    .c-tl {
+      top: 10px;
+      left: 10px;
+      border-width: 2px 0 0 2px;
+    }
+
+    .c-tr {
+      top: 10px;
+      right: 10px;
+      border-width: 2px 2px 0 0;
+    }
+
+    .c-bl {
+      bottom: 10px;
+      left: 10px;
+      border-width: 0 0 2px 2px;
+    }
+
+    .c-br {
+      bottom: 10px;
+      right: 10px;
+      border-width: 0 2px 2px 0;
+    }
+
+    .carousel-item:hover .item-corner {
+      width: 18px;
+      height: 18px;
+      opacity: 1;
+    }
+
+    /* Info Interna de Tarjetas */
+    .item-info {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 24px;
+      transform: translateZ(30px);
+      z-index: 10;
+    }
+
+    /* Flechas de Navegación */
+    .arrow {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      background: rgba(10, 20, 40, 0.7);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      border: 1px solid rgba(var(--accent-rgb), 0.3);
+      box-shadow: 0 0 15px rgba(var(--accent-rgb), 0.15);
+      z-index: 50;
+    }
+
+    .arrow:hover {
+      background: rgba(var(--accent-rgb), 0.2);
+      border-color: var(--tracker-color);
+      box-shadow: 0 0 25px rgba(var(--accent-rgb), 0.45);
+      transform: translateY(-3px);
+    }
+
+    .arrow:active {
+      transform: scale(0.92);
+    }
+
+    /* CURSOR HOLOGRÁFICO TÁCTICO */
+    #custom-cursor-core {
+      position: fixed;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--tracker-color);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 10000;
+      box-shadow: 0 0 10px var(--tracker-color);
+      transition: transform 0.1s ease-out, background-color 0.2s ease;
+    }
+
+    #custom-cursor-reticle {
+      position: fixed;
+      width: 32px;
+      height: 32px;
+      border: 1.5px solid rgba(var(--accent-rgb), 0.6);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 9999;
+      transition: transform 0.2s ease-out, width 0.2s, height 0.2s, border-color 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Brackets tácticos en cruz para el cursor */
+    #custom-cursor-reticle::before,
+    #custom-cursor-reticle::after {
+      content: '';
+      position: absolute;
+      background: var(--tracker-color);
+      transition: background-color 0.2s ease;
+    }
+
+    #custom-cursor-reticle::before {
+      width: 1px;
+      height: 8px;
+    }
+
+    #custom-cursor-reticle::after {
+      width: 8px;
+      height: 1px;
+    }
+
+    /* Estados de Hover en Cursor */
+    .interactive-hover #custom-cursor-core {
+      transform: translate(-50%, -50%) scale(1.8);
+      background-color: #ffffff;
+    }
+
+    .interactive-hover #custom-cursor-reticle {
+      width: 44px;
+      height: 44px;
+      border-color: rgba(255, 255, 255, 0.9);
+      transform: translate(-50%, -50%) rotate(45deg);
+    }
+
+    /* Barra de Progreso Circular para estado */
+    .circular-progress {
+      position: relative;
+      width: 80px;
+      height: 80px;
+    }
+
+    .circular-progress svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .circular-progress circle {
+      fill: none;
+      stroke-width: 4;
+      stroke-linecap: round;
+    }
+
+    .circular-progress circle.bg {
+      stroke: rgba(255, 255, 255, 0.05);
+    }
+
+    .circular-progress circle.fg {
+      stroke: var(--tracker-color);
+      stroke-dasharray: 220;
+      stroke-dashoffset: 220;
+      transition: stroke-dashoffset 0.5s ease;
+    }
+
+    /* Líneas decorativas animadas */
+    .scan-line {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--tracker-color), transparent);
+      animation: scan 6s linear infinite;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    @keyframes scan {
+      0% {
+        top: 0%;
+      }
+
+      50% {
+        top: 100%;
+      }
+
+      100% {
+        top: 0%;
+      }
+    }
+
+    /* DETALLES DE OFERTAS: DISEÑO PANEL INMERSIVO */
+    #detail-portal {
+      transform: scale(0.95);
+      transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #detail-portal.active {
+      transform: scale(1);
+    }
+
+    /* ADAPTACIÓN MÓVIL OPTIMIZADA */
+    @media (max-width: 1023px) {
+      :root {
+        --item-width: 220px;
+        --item-height: 310px;
+        --perspective: 1000px;
+      }
+
+      body {
+        overflow-y: auto;
+      }
+
+      .arrow {
+        width: 48px;
+        height: 48px;
+      }
+    }
+
+    /* OCULTAR CURSOR ÚNICAMENTE EN DISPOSITIVOS TÁCTILES REALES */
+    @media (pointer: coarse) {
+
+      #custom-cursor-core,
+      #custom-cursor-reticle {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body class="flex flex-col min-h-screen relative overflow-x-hidden">
+
+  <!-- Canvases de fondo -->
+  <canvas id="space-canvas"></canvas>
+
+  <!-- CURSORES PERSONALIZADOS -->
+  <div id="custom-cursor-core"></div>
+  <div id="custom-cursor-reticle"></div>
+
+  <!-- HEADER TÁCTICO HUD -->
+  <header
+    class="w-full bg-slate-950/60 backdrop-blur-md border-b border-white/10 px-4 md:px-8 py-3.5 z-40 relative flex flex-col md:flex-row items-center justify-between gap-4">
+    <!-- Línea decorativa pulsante superior -->
+    <div class="absolute bottom-0 left-0 h-[1.5px] w-full bg-[var(--tracker-color)] opacity-60"></div>
+
+    <div class="flex items-center gap-3">
+      <!-- Icono de Red / Estado Activo -->
+      <div class="relative w-2.5 h-2.5">
+        <span class="absolute inset-0 rounded-full bg-[var(--tracker-color)] animate-ping opacity-75"></span>
+        <span class="relative block w-2.5 h-2.5 rounded-full bg-[var(--tracker-color)]"></span>
+      </div>
+      <div>
+        <img src="/logo.png" alt="" class="w-20">
+      </div>
+    </div>
+
+
+    <!-- Reloj Digital y Ubicación -->
+    <div class="text-right flex flex-col items-center md:items-end font-mono">
+      <div id="header-clock" class="text-sm font-bold text-[var(--tracker-color)] tracking-widest">00:00:00</div>
+      <div class="text-[9px] text-slate-500 tracking-wider uppercase mt-0.5">RESISTENCIA, CHACO (ARG)</div>
+    </div>
+  </header>
+
+  <!-- INTERFAZ PRINCIPAL (MENÚ / CARRUSEL) -->
+  <div id="main-interface"
+    class="w-full flex-grow flex items-center justify-center transition-all duration-500 ease-in-out opacity-100 scale-100 py-6">
+    <main
+      class="w-full flex flex-col lg:flex-row items-center justify-center px-4 lg:px-10 py-2 relative gap-8 lg:gap-10 max-w-7xl mx-auto my-auto">
+
+      <!-- ESCENARIO PRINCIPAL (CARRUSEL 3D) -->
+      <section
+        class="w-full lg:flex-grow h-[350px] lg:h-[500px] relative flex items-center justify-center overflow-visible z-10 order-1 lg:order-2">
+
+        <div class="carousel-container" id="carousel-interaction-zone">
+          <div class="carousel-track" id="carousel-track">
+
+            <!-- CURSO 1: OPERADOR DE INFORMÁTICA -->
+            <div class="carousel-item active" data-index="0">
+              <div class="item-corner c-tl"></div>
+              <div class="item-corner c-tr"></div>
+              <div class="item-corner c-bl"></div>
+              <div class="item-corner c-br"></div>
+              <div class="hud-target-box"><span class="text-[9px] text-[var(--tracker-color)] font-mono">INF-01</span>
+              </div>
+              <div class="scan-line"></div>
+              <div class="item-image-wrapper">
+                <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80"
+                  alt="Operador de Informática">
+                <div class="hud-overlay"></div>
+              </div>
+              <div class="item-info">
+                <div class="text-[10px] text-[var(--tracker-color)] font-mono tracking-widest uppercase mb-1">
+                  CUATRIMESTRAL</div>
+                <h3 class="text-lg lg:text-xl font-black uppercase text-white tracking-wide">OPERADOR DE INFORMÁTICA
+                </h3>
+                <p class="text-[11px] text-slate-300 font-hud mt-1 leading-relaxed">Gestión informática integral
+                  orientada a la administración.</p>
+              </div>
+            </div>
+
+            <!-- CURSO 2: PLANILLA DE CÁLCULO -->
+            <div class="carousel-item" data-index="1">
+              <div class="item-corner c-tl"></div>
+              <div class="item-corner c-tr"></div>
+              <div class="item-corner c-bl"></div>
+              <div class="item-corner c-br"></div>
+              <div class="hud-target-box"><span class="text-[9px] text-[var(--tracker-color)] font-mono">CAL-02</span>
+              </div>
+              <div class="scan-line"></div>
+              <div class="item-image-wrapper">
+                <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80"
+                  alt="Planilla de Cálculos">
+                <div class="hud-overlay"></div>
+              </div>
+              <div class="item-info">
+                <div class="text-[10px] text-[var(--tracker-color)] font-mono tracking-widest uppercase mb-1">
+                  CUATRIMESTRAL</div>
+                <h3 class="text-lg lg:text-xl font-black uppercase text-white tracking-wide">PLANILLA DE CÁLCULOS</h3>
+                <p class="text-[11px] text-slate-300 font-hud mt-1 leading-relaxed">Control de planillas avanzado para
+                  administración contable.</p>
+              </div>
+            </div>
+
+            <!-- CURSO 3: INTERNET Y REDES SOCIALES -->
+            <div class="carousel-item" data-index="2">
+              <div class="item-corner c-tl"></div>
+              <div class="item-corner c-tr"></div>
+              <div class="item-corner c-bl"></div>
+              <div class="item-corner c-br"></div>
+              <div class="hud-target-box"><span class="text-[9px] text-[var(--tracker-color)] font-mono">NET-03</span>
+              </div>
+              <div class="scan-line"></div>
+              <div class="item-image-wrapper">
+                <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80"
+                  alt="Internet y Redes Sociales">
+                <div class="hud-overlay"></div>
+              </div>
+              <div class="item-info">
+                <div class="text-[10px] text-[var(--tracker-color)] font-mono tracking-widest uppercase mb-1">
+                  CUATRIMESTRAL</div>
+                <h3 class="text-lg lg:text-xl font-black uppercase text-white tracking-wide">INTERNET & REDES</h3>
+                <p class="text-[11px] text-slate-300 font-hud mt-1 leading-relaxed">Navegación e interconexión segura
+                  para adultos mayores.</p>
+              </div>
+            </div>
+
+            <!-- CURSO 4: ASISTENTE DE ADMINISTRACIÓN -->
+            <div class="carousel-item" data-index="3">
+              <div class="item-corner c-tl"></div>
+              <div class="item-corner c-tr"></div>
+              <div class="item-corner c-bl"></div>
+              <div class="item-corner c-br"></div>
+              <div class="hud-target-box"><span class="text-[9px] text-[var(--tracker-color)] font-mono">ADM-04</span>
+              </div>
+              <div class="scan-line"></div>
+              <div class="item-image-wrapper">
+                <img src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=800&q=80"
+                  alt="Asistente de Administración">
+                <div class="hud-overlay"></div>
+              </div>
+              <div class="item-info">
+                <div class="text-[10px] text-[var(--tracker-color)] font-mono tracking-widest uppercase mb-1">CURSO
+                  ANUAL</div>
+                <h3 class="text-lg lg:text-xl font-black uppercase text-white tracking-wide">ASISTENTE DE ADM.</h3>
+                <p class="text-[11px] text-slate-300 font-hud mt-1 leading-relaxed">Gestión operativa corporativa
+                  integrada a software de oficina.</p>
+              </div>
+            </div>
+
+            <!-- CURSO 5: SOPORTE TÉCNICO -->
+            <div class="carousel-item" data-index="4">
+              <div class="item-corner c-tl"></div>
+              <div class="item-corner c-tr"></div>
+              <div class="item-corner c-bl"></div>
+              <div class="item-corner c-br"></div>
+              <div class="hud-target-box"><span class="text-[9px] text-[var(--tracker-color)] font-mono">SUP-05</span>
+              </div>
+              <div class="scan-line"></div>
+              <div class="item-image-wrapper">
+                <img src="https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=800&q=80"
+                  alt="Asistente Soporte Técnico">
+                <div class="hud-overlay"></div>
+              </div>
+              <div class="item-info">
+                <div class="text-[10px] text-[var(--tracker-color)] font-mono tracking-widest uppercase mb-1">CURSO
+                  ANUAL</div>
+                <h3 class="text-lg lg:text-xl font-black uppercase text-white tracking-wide">SOPORTE TÉCNICO</h3>
+                <p class="text-[11px] text-slate-300 font-hud mt-1 leading-relaxed">Mantenimiento de hardware, software
+                  y redes de datos.</p>
+              </div>
+            </div>
+
+            <!-- CURSO 6: DESARROLLADOR WEB JR -->
+            <div class="carousel-item" data-index="5">
+              <div class="item-corner c-tl"></div>
+              <div class="item-corner c-tr"></div>
+              <div class="item-corner c-bl"></div>
+              <div class="item-corner c-br"></div>
+              <div class="hud-target-box"><span class="text-[9px] text-[var(--tracker-color)] font-mono">WEB-06</span>
+              </div>
+              <div class="scan-line"></div>
+              <div class="item-image-wrapper">
+                <img src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=800&q=80"
+                  alt="Desarrollador Web Jr.">
+                <div class="hud-overlay"></div>
+              </div>
+              <div class="item-info">
+                <div class="text-[10px] text-[var(--tracker-color)] font-mono tracking-widest uppercase mb-1">ANUAL /
+                  CUATRIMESTRAL</div>
+                <h3 class="text-lg lg:text-xl font-black uppercase text-white tracking-wide">DESARROLLO WEB JR.</h3>
+                <p class="text-[11px] text-slate-300 font-hud mt-1 leading-relaxed">Maquetado interactivo Frontend con
+                  estándares avanzados.</p>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Botones de Navegación Flotantes -->
+          <div
+            class="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-between px-1 sm:px-4 pointer-events-none z-30">
+            <button class="arrow prev pointer-events-auto" id="prev-btn" aria-label="Anterior">
+              <svg class="w-6 h-6 text-slate-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+              </svg>
+            </button>
+            <button class="arrow next pointer-events-auto" id="next-btn" aria-label="Siguiente">
+              <svg class="w-6 h-6 text-slate-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL IZQUIERDO HOLOGRÁFICO (ANCHO PREMIUM) -->
+      <!-- PANEL IZQUIERDO HOLOGRÁFICO (ANCHO PREMIUM - TEXTO INTERMEDIO) -->
+      <section
+        class="w-full lg:w-[480px] bg-slate-950/75 backdrop-blur-md border border-white/10 p-6 sm:p-7 rounded-2xl flex flex-col justify-between space-y-6 z-10 order-2 lg:order-1 lg:self-stretch">
+
+        <!-- Cabecera de Datos del Sector -->
+        <div class="border-b border-white/10 pb-4">
+          <span class="text-xs font-mono tracking-widest text-[var(--tracker-color)] uppercase font-bold">MONITOR
+            ACADÉMICO // INFORMACIÓN</span>
+          <h2 id="hud-card-title"
+            class="text-2xl sm:text-3xl font-black uppercase tracking-wide text-white transition-all duration-300 leading-tight mt-1">
+            Cargando...</h2>
+          <p id="hud-card-protocol"
+            class="text-xs sm:text-sm font-mono mt-1.5 font-bold text-[var(--tracker-color)] transition-all duration-300">
+            MODALIDAD: ---</p>
+        </div>
+
+        <!-- Información Descriptiva Detallada -->
+        <div class="space-y-4">
+          <div>
+            <h3 class="text-xs sm:text-sm tracking-wider uppercase text-slate-400 font-hud font-bold mb-1.5">Programa
+              Educativo:</h3>
+            <p id="hud-card-description"
+              class="text-sm sm:text-base text-slate-200 font-hud leading-relaxed transition-all duration-300">
+              Sincronizando con base de datos de la EFP N° 7...</p>
+          </div>
+
+          <!-- Parámetros del Curso -->
+          <div class="space-y-4 pt-3 border-t border-white/5">
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs sm:text-sm font-mono font-bold">
+                <span class="text-slate-400">PERFIL HORARIO:</span>
+                <span id="hud-hour-detail" class="text-[var(--tracker-color)]">---</span>
+              </div>
+              <div class="w-full bg-white/5 h-2 rounded-full overflow-hidden">
+                <div id="hud-bar-hours"
+                  class="bg-[var(--tracker-color)] h-full transition-all duration-700 rounded-full" style="width: 0%">
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex flex-col text-xs sm:text-sm font-mono gap-0.5">
+                <span class="text-slate-400 font-bold">DÍAS DE CURSADO:</span>
+                <span id="hud-days-detail" class="text-white font-hud tracking-wide font-semibold">---</span>
+              </div>
+            </div>
+
+            <div class="space-y-1.5 pt-1 border-t border-white/5">
+              <div class="flex justify-between text-xs sm:text-sm font-mono font-bold">
+                <span class="text-slate-400">ÍNDICE DE EMPLEABILIDAD:</span>
+                <span id="hud-metric-sync" class="text-[var(--tracker-color)]">0%</span>
+              </div>
+              <div class="w-full bg-white/5 h-2 rounded-full overflow-hidden">
+                <div id="hud-bar-sync" class="bg-[var(--tracker-color)] h-full transition-all duration-700 rounded-full"
+                  style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botón de Acceso Principal (Abre Panel de Detalles) -->
+        <button id="open-portal-btn"
+          class="w-full py-4 bg-gradient-to-r from-transparent via-[rgba(var(--accent-rgb),0.15)] to-transparent border border-[var(--tracker-color)] rounded-lg text-white font-bold tracking-widest text-xs sm:text-sm uppercase hover:from-[rgba(var(--accent-rgb),0.25)] hover:to-[rgba(var(--accent-rgb),0.25)] transition-all duration-300 box-shadow-[0_0_15px_rgba(var(--accent-rgb),0.15)] focus:outline-none flex items-center justify-center gap-2">
+          <span>ACCEDER AL PROGRAMA</span>
+          <svg class="w-5 h-5 text-[var(--tracker-color)] animate-pulse" fill="none" stroke="currentColor"
+            viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+          </svg>
+        </button>
+
+        <!-- Indicadores de Disponibilidad de Vacantes -->
+        <div class="flex items-center space-x-5 border-t border-white/10 pt-4">
+          <div class="circular-progress shadow-inner">
+            <svg>
+              <circle class="bg" cx="42" cy="42" r="37"></circle>
+              <circle class="fg" id="core-stability-circle" cx="42" cy="42" r="37"></circle>
+            </svg>
+            <div class="absolute inset-0 flex items-center justify-center text-xs md:text-sm text-white font-bold"
+              id="core-stability-text">0%</div>
+          </div>
+          <div>
+            <h3 class="text-xs sm:text-sm tracking-wider uppercase text-slate-400 font-hud font-bold">VACANTES
+              DISPONIBLES</h3>
+            <p class="text-xs md:text-sm text-[var(--tracker-color)] font-mono font-bold animate-pulse"
+              id="core-state-label">CALIBRANDO...</p>
+            <span id="hud-frequency" class="text-xs font-mono text-slate-400 block uppercase mt-0.5">SEDE: AV. CASTELLI
+              1150</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- FOOTER SOCIAL HUD -->
+  <footer
+    class="w-full bg-slate-950/65 backdrop-blur-md border-t border-white/10 px-4 md:px-8 py-4 z-40 relative flex flex-col md:flex-row items-center justify-between gap-4">
+    <!-- Línea decorativa inferior glow -->
+    <div
+      class="absolute top-0 left-0 h-[1px] w-full bg-gradient-to-r from-transparent via-[var(--tracker-color)] to-transparent opacity-60">
+    </div>
+
+    <div class="text-[10px] text-slate-500 font-hud uppercase tracking-widest text-center md:text-left">
+      EFP N° 7 • Formación Profesional Pública y Gratuita • Resistencia
+    </div>
+
+    <!-- REDES SOCIALES HOLOGRÁFICAS -->
+    <div class="flex items-center gap-4">
+      <span class="text-[9px] font-mono tracking-widest text-slate-500 uppercase hidden sm:inline">CONECTAR CON LA
+        INSTITUCIÓN:</span>
+
+      <!-- Instagram -->
+      <a href="https://www.instagram.com/efpn07/" target="_blank" rel="noopener noreferrer"
+        class="flex items-center gap-2 px-3.5 py-1.5 bg-white/5 border border-white/10 hover:border-[var(--tracker-color)] hover:bg-[rgba(var(--accent-rgb),0.1)] rounded-lg text-slate-300 hover:text-white text-xs tracking-widest font-mono uppercase transition-all duration-300 shadow-[0_0_10px_rgba(var(--accent-rgb),0.02)]">
+        <svg class="w-4 h-4 text-[var(--tracker-color)]" fill="none" stroke="currentColor" stroke-width="2"
+          viewBox="0 0 24 24">
+          <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+          <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"></path>
+          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+        </svg>
+        <span class="text-[10px]">INSTAGRAM</span>
+      </a>
+
+      <!-- Facebook -->
+      <a href="https://www.facebook.com/EFP7Rcia" target="_blank" rel="noopener noreferrer"
+        class="flex items-center gap-2 px-3.5 py-1.5 bg-white/5 border border-white/10 hover:border-[var(--tracker-color)] hover:bg-[rgba(var(--accent-rgb),0.1)] rounded-lg text-slate-300 hover:text-white text-xs tracking-widest font-mono uppercase transition-all duration-300 shadow-[0_0_10px_rgba(var(--accent-rgb),0.02)]">
+        <svg class="w-4 h-4 text-[var(--tracker-color)]" fill="none" stroke="currentColor" stroke-width="2"
+          viewBox="0 0 24 24">
+          <path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"></path>
+        </svg>
+        <span class="text-[10px]">FACEBOOK</span>
+      </a>
+    </div>
+
+
+  </footer>
+
+  <!-- INTERFAZ SECUNDARIA DE DETALLE (PÁGINA HOLOGRÁFICA COMPLETA) -->
+  <div id="detail-interface"
+    class="fixed inset-0 w-full min-h-screen bg-slate-950/95 backdrop-blur-xl z-50 overflow-y-auto px-4 py-8 lg:px-12 flex justify-center items-start pointer-events-none opacity-0 scale-95 transition-all duration-500 ease-in-out">
+
+    <div id="detail-portal"
+      class="w-full max-w-6xl bg-slate-900/60 border border-white/10 rounded-2xl overflow-hidden shadow-[0_0_50px_rgba(var(--accent-rgb),0.15)] flex flex-col relative my-auto">
+
+      <!-- Líneas de decoración cibernética -->
+      <div
+        class="absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-[var(--tracker-color)] to-transparent">
+      </div>
+      <div
+        class="absolute bottom-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-[var(--tracker-color)] to-transparent">
+      </div>
+
+      <!-- HEADER DEL DETALLE (BOTÓN REGRESAR + LOGO/INFO SECTOR) -->
+      <header
+        class="p-6 border-b border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <button id="close-portal-btn"
+          class="px-5 py-3 bg-white/5 border border-white/15 hover:border-[var(--tracker-color)] hover:bg-[rgba(var(--accent-rgb),0.1)] rounded-lg text-slate-100 hover:text-white font-bold text-xs sm:text-sm uppercase tracking-widest transition-all duration-300 flex items-center gap-2">
+          <svg class="w-5 h-5 text-[var(--tracker-color)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18">
+            </path>
+          </svg>
+          <span>VOLVER AL MENÚ</span>
+        </button>
+        <div class="text-left sm:text-right flex flex-col sm:items-end">
+          <span class="text-xs font-mono tracking-widest text-[var(--tracker-color)] font-bold">EFP N° 7 — PROGRAMA DE
+            CAPACITACIÓN</span>
+          <span id="detail-course-code" class="text-sm font-mono text-slate-300 font-semibold">ID-REF: ---</span>
+        </div>
+      </header>
+
+      <!-- CONTENIDO DEL DETALLE -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 p-6 lg:p-8">
+
+        <!-- COLUMNA IZQUIERDA: HERO IMAGE + INFO ESTADÍSTICA HUD (5 COLS) -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="relative rounded-xl overflow-hidden border border-white/10 aspect-[4/3] group shadow-inner">
+            <div class="scan-line"></div>
+            <img id="detail-hero-img" class="w-full h-full object-cover saturate-120 contrast-110" src=""
+              alt="Vista Previa">
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent"></div>
+            <div class="absolute bottom-4 left-4 right-4">
+              <span id="detail-badge-duration"
+                class="px-3.5 py-1.5 bg-[var(--tracker-color)]/25 border border-[var(--tracker-color)] text-white font-mono text-xs rounded-full uppercase tracking-widest font-bold">---</span>
+            </div>
+          </div>
+
+          <!-- Cuadro de Parámetros Operativos -->
+          <div class="bg-slate-950/50 border border-white/5 p-5 rounded-xl space-y-4">
+            <h4 class="text-sm sm:text-sm text-slate-400 font-bold uppercase tracking-wider font-hud">PARÁMETROS DEL
+              CURSO</h4>
+
+            <div class="grid grid-cols-2 gap-4 text-xs sm:text-sm font-mono">
+              <div class="space-y-1">
+                <span class="text-slate-400 block font-bold">SOPORTE/MODALIDAD:</span>
+                <span id="detail-meta-modalidad" class="text-white font-hud font-bold text-sm">---</span>
+              </div>
+              <div class="space-y-1">
+                <span class="text-slate-400 block font-bold">DURACIÓN:</span>
+                <span id="detail-meta-duracion" class="text-white font-hud font-bold">---</span>
+              </div>
+              <div class="space-y-1">
+                <span class="text-slate-400 block font-bold">REQUISITOS:</span>
+                <span id="detail-meta-requisito" class="text-white font-hud font-bold">---</span>
+              </div>
+              <div class="space-y-1">
+                <span class="text-slate-400 block font-bold">CERTIFICADO:</span>
+                <span class="text-[var(--tracker-color)] font-hud font-black uppercase">OFICIAL VALIDEZ NAC.</span>
+              </div>
+            </div>
+
+            <!-- Ubicación e Inscripción -->
+            <div
+              class="pt-4 border-t border-white/5 flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+              <div>
+                <span class="text-xs text-slate-400 font-mono block font-bold">SEDE PRINCIPAL DE ENSEÑANZA</span>
+                <span class="text-sm text-slate-200 font-hud">Av. Castelli 1150 - Resistencia, Chaco</span>
+              </div>
+              <div class="sm:text-right">
+                <span class="text-xs text-slate-400 font-mono block font-bold">EDAD MÍNIMA</span>
+                <span class="text-sm text-slate-200 font-hud font-bold">18 AÑOS CUMPLIDOS</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Habilidades / Competencias Clave -->
+          <div class="bg-slate-950/50 border border-white/5 p-5 rounded-xl space-y-4">
+            <h4 class="text-xs sm:text-sm text-slate-400 font-bold uppercase tracking-wider font-hud">PERFIL DE
+              COMPETENCIAS DE EGRESO</h4>
+            <div class="space-y-3.5" id="detail-skills-container">
+              <!-- Cargado dinámicamente -->
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: DESCRIPCIÓN + TIMELINE DE MÓDULOS + SALIDA LABORAL + PRE-REGISTRO (7 COLS) -->
+        <div class="lg:col-span-7 space-y-6">
+          <div>
+            <span class="text-xs font-mono tracking-widest text-[var(--tracker-color)] uppercase font-bold">PROYECTO
+              FORMATIVO</span>
+            <h1 id="detail-title"
+              class="text-3xl sm:text-4xl font-black uppercase text-white tracking-wide mt-1.5 leading-tight">---</h1>
+            <p id="detail-long-description" class="text-sm sm:text-base text-slate-200 font-hud leading-relaxed mt-4">
+              ---</p>
+          </div>
+
+          <!-- Plan de Estudios / Módulos -->
+          <div class="space-y-4">
+            <h3 class="text-sm sm:text-base font-bold uppercase text-white tracking-wider flex items-center gap-2">
+              <svg class="w-5 h-5 text-[var(--tracker-color)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253">
+                </path>
+              </svg>
+              <span>PLAN DE CONTENIDOS (MÓDULOS DEL TALLER)</span>
+            </h3>
+            <div id="detail-modules" class="space-y-3.5">
+              <!-- Cargado dinámicamente -->
+            </div>
+          </div>
+
+          <!-- Salida Laboral -->
+          <div class="bg-slate-950/40 border border-white/5 p-5 rounded-xl space-y-3">
+            <h4 class="text-xs sm:text-sm text-slate-400 font-bold uppercase tracking-wider font-hud">CAMPO OCUPACIONAL
+              / SALIDA LABORAL</h4>
+            <p id="detail-labor-output" class="text-sm sm:text-base text-slate-200 font-hud leading-relaxed">---</p>
+          </div>
+
+          <!-- Pre-Inscripción HUD Form -->
+          <div class="border border-white/10 bg-slate-950/70 p-5 rounded-xl space-y-4 relative">
+            <div class="absolute top-2 right-2 flex items-center space-x-1.5">
+              <span class="w-2 h-2 rounded-full bg-[var(--tracker-color)] animate-ping"></span>
+              <span class="text-xs font-mono text-[var(--tracker-color)] font-bold">REGISTRO ONLINE DISPONIBLE</span>
+            </div>
+
+            <h4 class="text-xs sm:text-sm text-slate-300 font-bold uppercase tracking-wider font-hud mt-2">SOLICITUD DE
+              PRE-INSCRIPCIÓN DIGITAL (2026)</h4>
+
+            <form id="pre-registration-form" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                  <label class="text-xs font-mono text-slate-300 uppercase font-bold">Nombre Completo:</label>
+                  <input required type="text" placeholder="Ej: Juan Pérez"
+                    class="w-full bg-slate-900 border border-white/15 rounded-md px-4 py-2.5 text-sm sm:text-base text-white focus:outline-none focus:border-[var(--tracker-color)] transition-all">
+                </div>
+                <div class="space-y-1.5">
+                  <label class="text-xs font-mono text-slate-300 uppercase font-bold">Documento de Identidad
+                    (DNI):</label>
+                  <input required type="number" placeholder="Solo números"
+                    class="w-full bg-slate-900 border border-white/15 rounded-md px-4 py-2.5 text-sm sm:text-base text-white focus:outline-none focus:border-[var(--tracker-color)] transition-all">
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                  <label class="text-xs font-mono text-slate-300 uppercase font-bold">Correo Electrónico:</label>
+                  <input required type="email" placeholder="ejemplo@correo.com"
+                    class="w-full bg-slate-900 border border-white/15 rounded-md px-4 py-2.5 text-sm sm:text-base text-white focus:outline-none focus:border-[var(--tracker-color)] transition-all">
+                </div>
+                <div class="space-y-1.5">
+                  <label class="text-xs font-mono text-slate-300 uppercase font-bold">Teléfono de Contacto:</label>
+                  <input required type="tel" placeholder="Prefijo + Número"
+                    class="w-full bg-slate-900 border border-white/15 rounded-md px-4 py-2.5 text-sm sm:text-base text-white focus:outline-none focus:border-[var(--tracker-color)] transition-all">
+                </div>
+              </div>
+
+              <button type="submit"
+                class="w-full py-3 bg-[var(--tracker-color)] hover:bg-white text-slate-950 font-black uppercase tracking-widest text-xs sm:text-sm rounded transition-all duration-300">
+                PROCESAR INSCRIPCIÓN Y RESERVA
+              </button>
+            </form>
+
+            <!-- Mensaje de éxito holográfico personalizado (No alert) -->
+            <div id="form-success-overlay"
+              class="absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center space-y-4 p-5 text-center transition-all duration-300 pointer-events-none opacity-0">
+              <svg class="w-14 h-14 text-[var(--tracker-color)] animate-bounce" fill="none" stroke="currentColor"
+                viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+              <h5 class="text-base sm:text-lg font-black uppercase text-white tracking-widest">SOLICITUD PROCESADA
+                EXITOSAMENTE</h5>
+              <p class="text-sm sm:text-base text-slate-200 max-w-md font-hud leading-relaxed">
+                Tu solicitud de pre-inscripción ha sido encriptada y enviada a la base de datos central de la <span
+                  class="text-[var(--tracker-color)] font-bold">EFP N° 7</span>. Nos pondremos en contacto vía correo o
+                teléfono.
+              </p>
+              <button id="success-done-btn"
+                class="px-5 py-2 bg-white/5 border border-white/15 rounded-md text-xs sm:text-sm text-slate-200 hover:text-white uppercase font-mono tracking-widest hover:border-[var(--tracker-color)] transition-all">
+                Aceptar y Salir
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+      // CONFIGURACIONES BÁSICAS
+      const track = document.getElementById('carousel-track');
+      const items = Array.from(document.querySelectorAll('.carousel-item'));
+      const prevBtn = document.getElementById('prev-btn');
+      const nextBtn = document.getElementById('next-btn');
+      const itemCount = items.length;
+
+      let radius = calculateRadius();
+
+      // Estado de la rotación física del carrusel
+      let currentAngle = 0;   // Ángulo suavizado
+      let targetAngle = 0;    // Ángulo objetivo
+      let dragStartAngle = 0;
+      let startX = 0;
+      let isDragging = false;
+      let velocity = 0;       // Velocidad del arrastre
+      let lastX = 0;          // Medir deltaX por frame
+      let activeIndex = 0;
+
+      // Variables para la auto-rotación cada 10 segundos
+      let autoRotateTimer = null;
+      let isPortalOpen = false;
+
+      // Base de datos expandida de los cursos (con información detallada para cada interfaz individual)
+      const cardMetadata = [
+        {
+          code: "INF-01",
+          title: "OPERADOR DE INFORMÁTICA PARA LA ADMINISTRACIÓN Y GESTIÓN",
+          protocolName: "CUATRIMESTRAL (2026)",
+          protocolId: "cyan",
+          description: "Aprende el manejo operativo indispensable para oficinas. Procesadores de textos complejos, gestión documental, herramientas web y administración digital eficiente.",
+          longDescription: "Este taller proporciona las herramientas teóricas y prácticas necesarias para desempeñarse eficazmente en entornos administrativos informatizados modernos. El trayecto formativo asiste al estudiante para la resolución de problemáticas de redacción de informes avanzados, gestión de carpetas digitales estructuradas y automatizaciones de oficios y gestiones rutinarias.",
+          hourText: "Turno Mañana / Tarde",
+          hourPercent: 85,
+          daysText: "Lunes a Jueves — Horarios: 08:00 a 12:00 hs o 14:00 a 18:00 hs",
+          sensoringSync: 88,
+          stability: 80,
+          stateLabel: "VACANTES REGULARES",
+          imgUrl: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80",
+          metaModalidad: "Presencial con Prácticas",
+          metaDuracion: "4 Meses (Cuatrimestral)",
+          metaRequisito: "Primario Completo",
+          skills: [
+            { name: "Procesamiento de Textos Corporativo", level: 90 },
+            { name: "Sistemas Operativos y Archivos", level: 85 },
+            { name: "Gestión en la Nube e Correo", level: 75 }
+          ],
+          modules: [
+            "Módulo I: Entorno Informático, Hardware y Archivos del Sistema.",
+            "Módulo II: Edición Avanzada con Procesadores de Textos (Formatos, Normas, Tablas).",
+            "Módulo III: Gestión de Correo, Calendarios y Almacenamiento en la Nube.",
+            "Módulo IV: Introducción a la Seguridad Informática y Prevención de Phishing."
+          ],
+          laborOutput: "Apto para desempeñarse en secretarías corporativas, mesa de entradas, recepción de clínicas, administración pública, pymes locales y facturación digital comercial."
+        },
+        {
+          code: "CAL-02",
+          title: "OP. DE PLANILLA DE CÁLCULOS PARA LA ADMINISTRACIÓN",
+          protocolName: "CUATRIMESTRAL (2026)",
+          protocolId: "cyberpunk",
+          description: "Dominio avanzado de planillas electrónicas, funciones lógicas, estadísticas, fórmulas matriciales y diseño de bases de datos aplicadas a flujos administrativos.",
+          longDescription: "Un programa altamente enfocado en el uso analítico y cuantitativo de las hojas de cálculo más populares de la industria. Capacita al alumno para modelar presupuestos de alta fidelidad, dashboards corporativos dinámicos, automatización de plantillas de ingresos/egresos y la optimización de procesos de decisiones financieras.",
+          hourText: "Turno Mañana",
+          hourPercent: 45,
+          daysText: "Martes y Jueves — Horario: 08:00 a 12:00 hs",
+          sensoringSync: 91,
+          stability: 40,
+          stateLabel: "CUPOS REDUCIDOS",
+          imgUrl: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80",
+          metaModalidad: "Presencial con Laboratorio",
+          metaDuracion: "4 Meses (Cuatrimestral)",
+          metaRequisito: "Operador de Informática o Prueba de Nivelación",
+          skills: [
+            { name: "Fórmulas Avanzadas y Lógica", level: 95 },
+            { name: "Análisis y Visualización de Datos", level: 88 },
+            { name: "Tablas Dinámicas y Dashboards", level: 80 }
+          ],
+          modules: [
+            "Módulo I: Fundamentos de Celdas, Direccionamientos y Fórmulas Matemáticas Básicas.",
+            "Módulo II: Funciones Lógicas Complejas (SI, BUSCARV, COINCIDIR) y Filtrados.",
+            "Módulo III: Gráficos Dinámicos y Formatos Condicionales Profesionales.",
+            "Módulo IV: Auditoría de Fórmulas y Automatización Básica de Tareas de Cálculo."
+          ],
+          laborOutput: "Especialista en control de stock, tesorería auxiliar, asistentes contables, analista de datos comerciales junior, y administrador de inventario para depósitos de logística."
+        },
+        {
+          code: "NET-03",
+          title: "INTERNET Y REDES SOCIALES PARA ADULTOS MAYORES",
+          protocolName: "CUATRIMESTRAL (2026)",
+          protocolId: "emerald",
+          description: "Alfabetización digital amigable. Aprende el uso seguro de redes sociales, comunicación, videollamadas, trámites online y protección frente a riesgos de navegación.",
+          longDescription: "Un programa dedicado con un enfoque pedagógico personalizado para adultos mayores. Buscamos romper la brecha digital brindando la autonomía que el mundo actual exige, orientándonos a la comunicación con seres queridos, trámites jubilatorios, entretenimiento sano y navegación sin miedos.",
+          hourText: "Turno Mañana",
+          hourPercent: 50,
+          daysText: "Miércoles y Viernes — Horario: 08:00 a 12:00 hs",
+          sensoringSync: 76,
+          stability: 70,
+          stateLabel: "INSCRIPCIÓN ACTIVA",
+          imgUrl: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80",
+          metaModalidad: "Presencial Asistido",
+          metaDuracion: "4 Meses (Cuatrimestral)",
+          metaRequisito: "Sin Conocimientos Previos Requeridos",
+          skills: [
+            { name: "Navegación e Interacción Digital", level: 85 },
+            { name: "Seguridad y Prevención de Estafas", level: 95 },
+            { name: "Uso de Dispositivos Móviles", level: 80 }
+          ],
+          modules: [
+            "Módulo I: Conociendo la PC y el Celular Inteligente.",
+            "Módulo II: WhatsApp, Videollamadas y Redes Sociales de manera fácil.",
+            "Módulo III: Navegación Segura en Internet y Prevención de Mensajes Falsos.",
+            "Módulo IV: Trámites en ANSES, Home Banking y Turnos Digitales de Salud."
+          ],
+          laborOutput: "Habilidades para reinserción digital general, autogestión completa y conectividad en microemprendimientos familiares y comunitarios."
+        },
+        {
+          code: "ADM-04",
+          title: "ASISTENTE DE ADMINISTRACIÓN Y GESTIÓN CON HERRAMIENTAS INFORMÁTICAS",
+          protocolName: "CURSO ANUAL (2026)",
+          protocolId: "amber",
+          description: "Formación integral para la administración ejecutiva comercial e institucional. Redacción formal, contabilidad, liquidación y control mediante herramientas digitales.",
+          longDescription: "Este trayecto educativo anual asocia los conceptos administrativos fundamentales (finanzas, impositivos, recursos humanos y legales) con la informática. Prepara a los estudiantes para desempeñarse en roles críticos que asisten de forma directa a gerencias, contadores e impositivos de empresas.",
+          hourText: "Turno Vespertino",
+          hourPercent: 100,
+          daysText: "Martes a Viernes — Horario: 18:00 a 22:00 hs",
+          sensoringSync: 95,
+          stability: 15,
+          stateLabel: "ULTIMOS CUPOS",
+          imgUrl: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1200&q=80",
+          metaModalidad: "Presencial con Práctica Profesionalizante",
+          metaDuracion: "1 Año Académico",
+          metaRequisito: "Secundario Completo o en Curso",
+          skills: [
+            { name: "Gestión Documental y Redacción", level: 90 },
+            { name: "Contabilidad Básica e Impositiva", level: 85 },
+            { name: "Toma de Decisiones y Liderazgo", level: 80 }
+          ],
+          modules: [
+            "Módulo I: Teoría de las Organizaciones y Normativa Fiscal / Impositiva.",
+            "Módulo II: Documentación Comercial (Facturación, Remitos, Conciliaciones).",
+            "Módulo III: Herramientas Contables y Softwares de Gestión de Ventas.",
+            "Módulo IV: Redacción Profesional, Oratoria e Interacciones Corporativas."
+          ],
+          laborOutput: "Asistente administrativo contable, auxiliar de recursos humanos, analista administrativo en entes públicos, facturador comercial y atención de cajas."
+        },
+        {
+          code: "SUP-05",
+          title: "ASISTENTE SOPORTE TÉCNICO INFORMÁTICO",
+          protocolName: "CURSO ANUAL (2026)",
+          protocolId: "cyan",
+          description: "Capacitación en diagnóstico, ensamblado y reparación física de equipos de computación. Configuración de sistemas operativos, seguridad de red y optimización de software.",
+          longDescription: "Conviértete en un profesional técnico de alto calibre. Aprenderás a realizar el mantenimiento preventivo y correctivo de hardware de escritorio y notebooks, la instalación avanzada de arquitecturas de software, configuraciones de redes cableadas/inalámbricas y eliminación lógica de amenazas informáticas.",
+          hourText: "Múltiples Comisiones",
+          hourPercent: 100,
+          daysText: "G1 y G3: Lun, Mar y Mié | G2 y G4: Mié, Jue y Vie — Horarios: 08 a 12 hs / 14 a 18 hs",
+          sensoringSync: 93,
+          stability: 25,
+          stateLabel: "CUPOS LIMITADOS",
+          imgUrl: "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=1200&q=80",
+          metaModalidad: "Presencial (Talleres Prácticos)",
+          metaDuracion: "1 Año Académico",
+          metaRequisito: "Estudios Primarios Completos",
+          skills: [
+            { name: "Mantenimiento y Hardware de PC", level: 95 },
+            { name: "Instalación de Sistemas Operativos", level: 90 },
+            { name: "Infraestructura de Redes Básicas", level: 75 }
+          ],
+          modules: [
+            "Módulo I: Componentes de una Computadora, Arquitectura Interna y Medición.",
+            "Módulo II: Ensamblado Completo y Mantenimiento Físico (Limpieza y Pasta Térmica).",
+            "Módulo III: Instalación, Particionado y Clonación de Sistemas Windows/Linux.",
+            "Módulo IV: Redes, Configuración de Routers, Cableado Estructural y Diagnóstico."
+          ],
+          laborOutput: "Servicio de asistencia técnica independiente, analista de soporte técnico IT corporativo Help Desk, atención en casas especializadas de computación y técnico en redes domésticas."
+        },
+        {
+          code: "WEB-06",
+          title: "DESARROLLADOR WEB JR. FRONT END",
+          protocolName: "MODALIDADES ANUAL Y CUATRIMESTRAL (2026)",
+          protocolId: "cyberpunk",
+          description: "Inicia tu camino en el desarrollo Frontend. Maquetado web adaptativo semántico con HTML5, CSS3, JavaScript avanzado, control de versiones y despliegue a producción.",
+          longDescription: "Entra a la industria de la tecnología construyendo interfaces digitales dinámicas. Se enseñan conceptos sólidos de diseño de interfaces web, usabilidad moderna (UX/UI), arquitecturas con flexbox/grid, control de código colaborativo con Git e interactividad interactiva con JavaScript puro nativo.",
+          hourText: "Turno Tarde / Vespertino",
+          hourPercent: 90,
+          daysText: "Cuatrimestral: Lun a Jue (18 a 22 hs) | Anual: G1: Lun/Mar, G2: Jue/Vie (14 a 18 hs)",
+          sensoringSync: 97,
+          stability: 10,
+          stateLabel: "ALTAMENTE CRÍTICO",
+          imgUrl: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=1200&q=80",
+          metaModalidad: "Híbrido (Presencial + Apoyo Digital)",
+          metaDuracion: "Anual o Cuatrimestral Acelerado",
+          metaRequisito: "Conocimientos generales mínimos de PC",
+          skills: [
+            { name: "Diseño Web Semántico HTML5 & CSS3", level: 98 },
+            { name: "Programación Lógica JavaScript", level: 85 },
+            { name: "Control de Versiones con Git/GitHub", level: 80 }
+          ],
+          modules: [
+            "Módulo I: Introducción al desarrollo, editores de código y Maquetado HTML Semántico.",
+            "Módulo II: Diseño Visual con CSS, Flexbox, Grid y principios de Diseño Adaptivo (Responsive).",
+            "Módulo III: Programación Interactiva con JavaScript Nativo (Manipulación del DOM, APIs).",
+            "Módulo IV: Proyectos de Portafolio, Git, GitHub Pages y optimizaciones SEO básicas."
+          ],
+          laborOutput: "Desarrollador Web Front End Junior, diseñador web adaptativo, freelancer de desarrollo para empresas locales, maquetador UI en agencias de marketing digital."
+        }
+      ];
+
+      // --- STREAMING_CHUNK: Creando el Reloj digital sincronizado... ---
+      // RELOJ DIGITAL EN HEADER
+      function updateHeaderClock() {
+        const clockEl = document.getElementById('header-clock');
+        if (!clockEl) return;
+        const now = new Date();
+        const hrs = String(now.getHours()).padStart(2, '0');
+        const mins = String(now.getMinutes()).padStart(2, '0');
+        const secs = String(now.getSeconds()).padStart(2, '0');
+        clockEl.textContent = `${hrs}:${mins}:${secs}`;
+      }
+      setInterval(updateHeaderClock, 1000);
+      updateHeaderClock();
+
+      // --- RENDER DE CANVASES DE FONDO ---
+      const spaceCanvas = document.getElementById('space-canvas');
+      const spaceCtx = spaceCanvas.getContext('2d');
+      let stars = [];
+      let starSpeed = 0.5;
+
+      function calculateRadius() {
+        const base = Math.min(window.innerWidth, window.innerHeight);
+        return window.innerWidth < 1024 ? base * 0.50 : base * 0.40;
+      }
+
+      function resizeCanvases() {
+        spaceCanvas.width = window.innerWidth;
+        spaceCanvas.height = window.innerHeight;
+        radius = calculateRadius();
+        initStars();
+      }
+
+      function initStars() {
+        stars = [];
+        const count = window.innerWidth < 768 ? 70 : 180;
+        for (let i = 0; i < count; i++) {
+          stars.push({
+            x: Math.random() * spaceCanvas.width,
+            y: Math.random() * spaceCanvas.height,
+            size: Math.random() * 1.8,
+            depth: Math.random() * 2 + 0.1,
+            color: `rgba(${160 + Math.random() * 95}, ${220 + Math.random() * 35}, 255, ${0.3 + Math.random() * 0.7})`
+          });
+        }
+      }
+
+      window.addEventListener('resize', () => {
+        resizeCanvases();
+        positionItems(currentAngle);
+      });
+      resizeCanvases();
+
+      function animateSpace() {
+        spaceCtx.clearRect(0, 0, spaceCanvas.width, spaceCanvas.height);
+
+        const rotationSpeed = (targetAngle - currentAngle);
+        const horizontalDrift = rotationSpeed * 20;
+
+        stars.forEach(star => {
+          star.x -= (starSpeed * star.depth) + (horizontalDrift * star.depth);
+
+          if (Math.abs(horizontalDrift) > 0.4) {
+            spaceCtx.beginPath();
+            spaceCtx.strokeStyle = star.color;
+            spaceCtx.lineWidth = star.size;
+            spaceCtx.moveTo(star.x, star.y);
+            spaceCtx.lineTo(star.x - (horizontalDrift * star.depth * 4), star.y);
+            spaceCtx.stroke();
+          } else {
+            spaceCtx.beginPath();
+            spaceCtx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+            spaceCtx.fillStyle = star.color;
+            spaceCtx.fill();
+          }
+
+          if (star.x < 0) {
+            star.x = spaceCanvas.width;
+            star.y = Math.random() * spaceCanvas.height;
+          } else if (star.x > spaceCanvas.width) {
+            star.x = 0;
+            star.y = Math.random() * spaceCanvas.height;
+          }
+        });
+
+        requestAnimationFrame(animateSpace);
+      }
+      animateSpace();
+
+      // --- STREAMING_CHUNK: Calculando fisicas de arrastre e inercia del carrusel... ---
+      // --- SISTEMA DE ARRASTRE Y CONTROL CON INERCIA (FÍSICAS) ---
+      function getAngleFromIndex(index) {
+        return -(index * (Math.PI * 2) / itemCount);
+      }
+
+      function positionItems(angle) {
+        const angleStep = (Math.PI * 2) / itemCount;
+
+        items.forEach((item, index) => {
+          const itemAngle = (index * angleStep) + angle;
+
+          const x = Math.sin(itemAngle) * radius;
+          const z = Math.cos(itemAngle) * radius - radius;
+          const rotY = itemAngle * (180 / Math.PI);
+
+          item.style.transform = `
+            translate(-50%, -50%)
+            translate3d(${x}px, 0px, ${z}px)
+            rotateY(${rotY}deg)
+          `;
+
+          const normZ = (z + radius * 2) / (radius * 2);
+          const opacity = Math.max(0.12, normZ);
+          item.style.opacity = opacity;
+
+          if (normZ > 0.82) {
+            item.style.pointerEvents = 'auto';
+          } else {
+            item.style.pointerEvents = 'none';
+          }
+          item.style.zIndex = Math.round(normZ * 100);
+        });
+      }
+
+      function physicsUpdate() {
+        if (!isDragging) {
+          const angleDiff = targetAngle - currentAngle;
+          currentAngle += angleDiff * 0.1;
+
+          velocity *= 0.95;
+          if (Math.abs(velocity) > 0.001) {
+            targetAngle += velocity;
+            currentAngle += velocity;
+          }
+        } else {
+          const angleDiff = targetAngle - currentAngle;
+          currentAngle += angleDiff * 0.25;
+        }
+
+        positionItems(currentAngle);
+        requestAnimationFrame(physicsUpdate);
+      }
+      requestAnimationFrame(physicsUpdate);
+
+      // --- SISTEMA DE AUTO-ROTACIÓN (10 SEGUNDOS) ---
+      function startAutoRotate() {
+        stopAutoRotate();
+        if (isPortalOpen) return; // No auto-rotar si el modal detallado está abierto
+        autoRotateTimer = setInterval(() => {
+          navigateTo('next');
+        }, 10000); // 10 segundos
+      }
+
+      function stopAutoRotate() {
+        if (autoRotateTimer) {
+          clearInterval(autoRotateTimer);
+        }
+      }
+
+      // --- INTERACCIONES DE GESTO / ARRASTRE ---
+      const interactionZone = document.getElementById('carousel-interaction-zone');
+
+      function startDrag(clientX) {
+        if (isPortalOpen) return;
+        stopAutoRotate();
+        isDragging = true;
+        startX = clientX;
+        lastX = clientX;
+        dragStartAngle = targetAngle;
+        velocity = 0;
+      }
+
+      function moveDrag(clientX) {
+        if (!isDragging || isPortalOpen) return;
+        const deltaX = clientX - startX;
+        const sensitivity = window.innerWidth < 1024 ? 0.009 : 0.006;
+        targetAngle = dragStartAngle + deltaX * sensitivity;
+
+        velocity = (clientX - lastX) * sensitivity * 0.4;
+        lastX = clientX;
+      }
+
+      function endDrag() {
+        if (!isDragging) return;
+        isDragging = false;
+
+        if (Math.abs(velocity) < 0.015) {
+          snapToNearest();
+        } else {
+          setTimeout(() => {
+            if (!isDragging) snapToNearest();
+          }, 600);
+        }
+        startAutoRotate();
+      }
+
+      // Eventos de Mouse
+      interactionZone.addEventListener('mousedown', (e) => startDrag(e.clientX));
+      window.addEventListener('mousemove', (e) => {
+        if (isDragging) moveDrag(e.clientX);
+      });
+      window.addEventListener('mouseup', endDrag);
+
+      // Eventos Touch (Móviles)
+      interactionZone.addEventListener('touchstart', (e) => {
+        startDrag(e.touches[0].clientX);
+      }, { passive: true });
+      window.addEventListener('touchmove', (e) => {
+        if (isDragging) moveDrag(e.touches[0].clientX);
+      }, { passive: true });
+      window.addEventListener('touchend', endDrag);
+
+      // --- STREAMING_CHUNK: Habilitando controles de navegacion por rueda del mouse... ---
+      // --- RUEDA DEL MOUSE (SCROLL WHEEL INTERACTION) ---
+      let lastWheelTime = 0;
+      interactionZone.addEventListener('wheel', (e) => {
+        if (isPortalOpen) return;
+        e.preventDefault();
+
+        const now = Date.now();
+        if (now - lastWheelTime < 250) return;
+        lastWheelTime = now;
+
+        stopAutoRotate();
+        if (e.deltaY > 0) {
+          navigateTo('next');
+        } else if (e.deltaY < 0) {
+          navigateTo('prev');
+        }
+        startAutoRotate();
+      }, { passive: false });
+
+      function snapToNearest() {
+        const angleStep = (Math.PI * 2) / itemCount;
+        let nearestIndex = Math.round(-targetAngle / angleStep);
+
+        activeIndex = ((nearestIndex % itemCount) + itemCount) % itemCount;
+
+        targetAngle = getAngleFromIndex(activeIndex);
+        velocity = 0;
+
+        updateActiveClasses();
+      }
+
+      // --- CONTROLES Y FLECHAS ---
+      function navigateTo(direction) {
+        if (isDragging || isPortalOpen) return;
+
+        if (direction === 'next') {
+          activeIndex = (activeIndex + 1) % itemCount;
+        } else {
+          activeIndex = (activeIndex - 1 + itemCount) % itemCount;
+        }
+
+        targetAngle = getAngleFromIndex(activeIndex);
+        updateActiveClasses();
+      }
+
+      prevBtn.addEventListener('click', () => {
+        stopAutoRotate();
+        navigateTo('prev');
+        startAutoRotate();
+      });
+      nextBtn.addEventListener('click', () => {
+        stopAutoRotate();
+        navigateTo('next');
+        startAutoRotate();
+      });
+
+      // Sincronización del teclado
+      document.addEventListener('keydown', (e) => {
+        if (isPortalOpen) {
+          if (e.key === 'Escape') {
+            closeDetailPortal();
+          }
+          return;
+        }
+        if (e.key === 'ArrowLeft') {
+          stopAutoRotate();
+          navigateTo('prev');
+          startAutoRotate();
+        }
+        if (e.key === 'ArrowRight') {
+          stopAutoRotate();
+          navigateTo('next');
+          startAutoRotate();
+        }
+      });
+
+      // --- STREAMING_CHUNK: Sincronizando clases activas y datos del HUD izquierdo... ---
+      // --- ACTUALIZACIÓN DINÁMICA DE CLASES Y DATOS (HUD IZQUIERDO) ---
+      function updateActiveClasses() {
+        items.forEach((item, index) => {
+          const isActive = index === activeIndex;
+          item.classList.toggle('active', isActive);
+        });
+
+        // Obtener metadatos de la tarjeta activa
+        const meta = cardMetadata[activeIndex];
+
+        // Sincronizar UI del HUD Izquierdo con los parámetros del curso
+        document.getElementById('hud-card-title').textContent = meta.title;
+        document.getElementById('hud-card-protocol').textContent = meta.protocolName;
+        document.getElementById('hud-card-description').textContent = meta.description;
+
+        // Perfil horario en formato barra
+        document.getElementById('hud-hour-detail').textContent = meta.hourText;
+        document.getElementById('hud-bar-hours').style.width = `${meta.hourPercent}%`;
+
+        // Días y horas de cursada
+        document.getElementById('hud-days-detail').textContent = meta.daysText;
+
+        // Inserción laboral
+        document.getElementById('hud-metric-sync').textContent = `${meta.sensoringSync}%`;
+        document.getElementById('hud-bar-sync').style.width = `${meta.sensoringSync}%`;
+
+        // Sincronizar cupos en gráfico circular
+        setCoreStability(meta.stability, meta.stateLabel);
+
+        // Protocolo de color general automático
+        setProtocol(meta.protocolId);
+      }
+
+      // --- CONFIGURACIÓN DE LA ESTABILIDAD DE VACANTES ---
+      const coreCircle = document.getElementById('core-stability-circle');
+      const coreText = document.getElementById('core-stability-text');
+      const coreLabel = document.getElementById('core-state-label');
+
+      function setCoreStability(percentage, labelText) {
+        const offset = 220 - (220 * percentage / 100);
+        coreCircle.style.strokeDashoffset = offset;
+        coreText.textContent = `${percentage}%`;
+        coreLabel.textContent = labelText;
+
+        document.getElementById('hud-frequency').textContent = `VACANTES LIBRES: ${percentage}%`;
+      }
+
+      // --- PROTOCOLO DE COLORES ENERGÉTICOS (TEMAS AUTOMÁTICOS) ---
+      window.setProtocol = function (theme) {
+        const root = document.documentElement;
+
+        if (theme === 'cyan') {
+          root.style.setProperty('--glow-color', 'rgba(0, 242, 254, 0.6)');
+          root.style.setProperty('--tracker-color', '#00f2fe');
+          root.style.setProperty('--accent-rgb', '0, 242, 254');
+        } else if (theme === 'cyberpunk') {
+          root.style.setProperty('--glow-color', 'rgba(255, 0, 128, 0.6)');
+          root.style.setProperty('--tracker-color', '#ff0080');
+          root.style.setProperty('--accent-rgb', '255, 0, 128');
+        } else if (theme === 'emerald') {
+          root.style.setProperty('--glow-color', 'rgba(16, 185, 129, 0.6)');
+          root.style.setProperty('--tracker-color', '#10b981');
+          root.style.setProperty('--accent-rgb', '16, 185, 129');
+        } else if (theme === 'amber') {
+          root.style.setProperty('--glow-color', 'rgba(245, 158, 11, 0.6)');
+          root.style.setProperty('--tracker-color', '#f59e0b');
+          root.style.setProperty('--accent-rgb', '245, 158, 11');
+        }
+      }
+
+      // --- STREAMING_CHUNK: Creando efectos de interacción 3D Tilt... ---
+      // --- EFECTO TILT 3D INTERACTIVO EN TARJETAS (SOLO EN DESKTOP) ---
+      document.addEventListener('mousemove', (e) => {
+        if (window.innerWidth < 1024 || isPortalOpen) return;
+
+        const mouseX = e.clientX;
+        const mouseY = e.clientY;
+
+        items.forEach(item => {
+          if (!item.classList.contains('active')) {
+            return;
+          }
+
+          const rect = item.getBoundingClientRect();
+          const itemCenterX = rect.left + rect.width / 2;
+          const itemCenterY = rect.top + rect.height / 2;
+
+          const distY = (mouseY - itemCenterY) / (window.innerHeight / 2);
+          const distX = (mouseX - itemCenterX) / (window.innerWidth / 2);
+
+          const maxTilt = 12;
+          const rotX = -distY * maxTilt;
+          const rotY = distX * maxTilt;
+
+          const angleStep = (Math.PI * 2) / itemCount;
+          const itemAngle = (activeIndex * angleStep) + currentAngle;
+          const cylinderRotY = itemAngle * (180 / Math.PI);
+
+          item.style.transform = `
+            translate(-50%, -50%)
+            translate3d(${Math.sin(itemAngle) * radius}px, 0px, ${Math.cos(itemAngle) * radius - radius}px)
+            rotateY(${cylinderRotY + rotY}deg)
+            rotateX(${rotX}deg)
+          `;
+        });
+      });
+
+      // --- SISTEMA DE CURSOR HOLOGRÁFICO DOBLE ---
+      const cursorCore = document.getElementById('custom-cursor-core');
+      const cursorReticle = document.getElementById('custom-cursor-reticle');
+
+      document.addEventListener('mousemove', (e) => {
+        const x = e.clientX;
+        const y = e.clientY;
+
+        cursorCore.style.left = `${x}px`;
+        cursorCore.style.top = `${y}px`;
+
+        cursorReticle.style.left = `${x}px`;
+        cursorReticle.style.top = `${y}px`;
+      });
+
+      // Detección de elementos interactivos para expandir el cursor de forma fluida
+      const attachHoverListeners = () => {
+        const interactives = document.querySelectorAll('button, a, .arrow, .carousel-item, input, select, textarea');
+        interactives.forEach(el => {
+          el.addEventListener('mouseenter', () => {
+            document.body.classList.add('interactive-hover');
+          });
+          el.addEventListener('mouseleave', () => {
+            document.body.classList.remove('interactive-hover');
+          });
+        });
+      };
+
+      attachHoverListeners();
+
+      // Observador para adjuntar listeners si el DOM muta dinámicamente
+      const observer = new MutationObserver(attachHoverListeners);
+      observer.observe(document.body, { childList: true, subtree: true });
+
+      // Animaciones al hacer clic
+      document.addEventListener('mousedown', () => {
+        cursorReticle.style.width = '24px';
+        cursorReticle.style.height = '24px';
+        cursorReticle.style.transform = 'translate(-50%, -50%) rotate(90deg)';
+      });
+
+      document.addEventListener('mouseup', () => {
+        cursorReticle.style.width = document.body.classList.contains('interactive-hover') ? '44px' : '32px';
+        cursorReticle.style.height = document.body.classList.contains('interactive-hover') ? '44px' : '32px';
+        cursorReticle.style.transform = document.body.classList.contains('interactive-hover') ? 'translate(-50%, -50%) rotate(45deg)' : 'translate(-50%, -50%) rotate(0deg)';
+      });
+
+      // --- STREAMING_CHUNK: Integrando las funciones de apertura/cierre de la pagina de detalles... ---
+      // --- LÓGICA DE APERTURA DE LA NUEVA INTERFAZ DETALLADA ---
+      const mainInterface = document.getElementById('main-interface');
+      const detailInterface = document.getElementById('detail-interface');
+      const detailPortal = document.getElementById('detail-portal');
+      const openPortalBtn = document.getElementById('open-portal-btn');
+      const closePortalBtn = document.getElementById('close-portal-btn');
+
+      // Al hacer clic en un item activo del carrusel o en el botón del HUD izquierdo
+      function openDetailPortal() {
+        if (isPortalOpen) return;
+        isPortalOpen = true;
+        stopAutoRotate(); // Pausar rotación automatizada
+
+        const meta = cardMetadata[activeIndex];
+
+        // Sincronizar todos los datos detallados en la interfaz secundaria
+        document.getElementById('detail-course-code').textContent = `REG-REF: EFP7-${meta.code}`;
+        document.getElementById('detail-hero-img').src = meta.imgUrl;
+        document.getElementById('detail-hero-img').alt = meta.title;
+        document.getElementById('detail-badge-duration').textContent = meta.protocolName;
+
+        document.getElementById('detail-meta-modalidad').textContent = meta.metaModalidad;
+        document.getElementById('detail-meta-duracion').textContent = meta.metaDuracion;
+        document.getElementById('detail-meta-requisito').textContent = meta.metaRequisito;
+
+        document.getElementById('detail-title').textContent = meta.title;
+        document.getElementById('detail-long-description').textContent = meta.longDescription;
+        document.getElementById('detail-labor-output').textContent = meta.laborOutput;
+
+        // Render de Módulos (Plan de Contenidos)
+        const modulesContainer = document.getElementById('detail-modules');
+        modulesContainer.innerHTML = '';
+        meta.modules.forEach((mod, idx) => {
+          const modEl = document.createElement('div');
+          modEl.className = "flex items-start gap-3 bg-white/5 border border-white/5 hover:border-[var(--tracker-color)]/30 p-3.5 rounded-lg transition-all duration-300";
+          modEl.innerHTML = `
+            <div class="w-6 h-6 rounded bg-[var(--tracker-color)]/20 text-[var(--tracker-color)] font-mono font-black text-sm flex items-center justify-center border border-[var(--tracker-color)]/40 shrink-0 mt-0.5">
+              ${idx + 1}
+            </div>
+            <p class="text-sm text-slate-200 font-hud leading-relaxed tracking-wide font-medium">${mod}</p>
+          `;
+          modulesContainer.appendChild(modEl);
+        });
+
+        // Render de Perfil de Competencias
+        const skillsContainer = document.getElementById('detail-skills-container');
+        skillsContainer.innerHTML = '';
+        meta.skills.forEach(skill => {
+          const skillEl = document.createElement('div');
+          skillEl.className = "space-y-1";
+          skillEl.innerHTML = `
+            <div class="flex justify-between text-[15px] font-mono">
+              <span class="text-slate-300">${skill.name}</span>
+              <span class="text-[var(--tracker-color)] font-bold">${skill.level}%</span>
+            </div>
+            <div class="w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
+              <div class="bg-[var(--tracker-color)] h-full rounded-full transition-all duration-1000" style="width: ${skill.level}%"></div>
+            </div>
+          `;
+          skillsContainer.appendChild(skillEl);
+        });
+
+        // Reiniciar formulario de inscripción
+        document.getElementById('pre-registration-form').reset();
+        document.getElementById('form-success-overlay').classList.add('opacity-0', 'pointer-events-none');
+
+        // Mostrar Interfaz de Detalle con animación fluida
+        mainInterface.classList.add('opacity-40', 'scale-95');
+        detailInterface.classList.remove('pointer-events-none');
+        detailInterface.classList.add('opacity-100', 'scale-100');
+        setTimeout(() => {
+          detailPortal.classList.add('active');
+        }, 50);
+
+        // Deslizar scroll de la interfaz de detalle al tope automáticamente
+        detailInterface.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function closeDetailPortal() {
+        if (!isPortalOpen) return;
+        isPortalOpen = false;
+
+        detailPortal.classList.remove('active');
+        detailInterface.classList.remove('opacity-100', 'scale-100');
+        detailInterface.classList.add('pointer-events-none', 'opacity-0');
+
+        mainInterface.classList.remove('opacity-40', 'scale-95');
+
+        startAutoRotate(); // Reanudar auto rotación de 10s
+      }
+
+      // Asignar listeners de apertura
+      openPortalBtn.addEventListener('click', openDetailPortal);
+
+      // Permitir abrir al hacer clic directamente sobre el item activo del carrusel
+      items.forEach(item => {
+        item.addEventListener('click', (e) => {
+          // Solo abrir si el item clickeado es el activo
+          if (item.classList.contains('active')) {
+            openDetailPortal();
+          } else {
+            // Si hacen clic en otro item, rotar el carrusel hacia ese
+            const index = parseInt(item.getAttribute('data-index'));
+            stopAutoRotate();
+            activeIndex = index;
+            targetAngle = getAngleFromIndex(activeIndex);
+            updateActiveClasses();
+            startAutoRotate();
+          }
+        });
+      });
+
+      // Asignar listeners de cierre
+      closePortalBtn.addEventListener('click', closeDetailPortal);
+
+      // --- STREAMING_CHUNK: Manejando las llamadas del formulario y finalizando la inicialización... ---
+      // --- MANEJO DEL FORMULARIO DE INSCRIPCIÓN ---
+      const regForm = document.getElementById('pre-registration-form');
+      const successOverlay = document.getElementById('form-success-overlay');
+      const successDoneBtn = document.getElementById('success-done-btn');
+
+      regForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        // Simular envío a servidor / base de datos holográfica
+        successOverlay.classList.remove('pointer-events-none', 'opacity-0');
+        successOverlay.classList.add('opacity-100');
+      });
+
+      successDoneBtn.addEventListener('click', () => {
+        successOverlay.classList.add('opacity-0', 'pointer-events-none');
+        closeDetailPortal();
+      });
+
+      // Inicializaciones iniciales
+      updateActiveClasses();
+      startAutoRotate();
+
+    });
+  </script>
+</body>
+
+</html>
